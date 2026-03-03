@@ -25,10 +25,13 @@ import {
     Shuffle,
     Star,
     Shield,
+    LogIn,
+    LogOut,
 } from "lucide-react";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { usePlayerStorage, type Player, type Team } from "@/hooks/usePlayerStorage";
+import { AuthModal, useAuth } from "@/components/AuthModal";
 
 function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
@@ -302,7 +305,8 @@ function LibraryPanel({ library, activePlayers, onAddToSession, onRemoveFromLibr
 
 // ─── Main App ─────────────────────────────────────────────────────────────────
 export default function FootballApp() {
-    const { players, setPlayers, hydrated } = usePlayerStorage();
+    const { user, loading: authLoading, signOut: handleSignOut } = useAuth();
+    const { players, setPlayers, hydrated } = usePlayerStorage(user?.uid);
     const [newName, setNewName] = useState("");
     const [selectedTeam, setSelectedTeam] = useState<Team>("red");
     const [selectedLevel, setSelectedLevel] = useState<number>(3);
@@ -310,6 +314,7 @@ export default function FootballApp() {
     const [activeId, setActiveId] = useState<UniqueIdentifier | null>(null);
     const [saveToLib, setSaveToLib] = useState(true);
     const [showLibrary, setShowLibrary] = useState(false);
+    const [showAuth, setShowAuth] = useState(false);
     const [library, setLibraryState] = useState<LibraryEntry[]>([]);
     const [balanceResult, setBalanceResult] = useState<{ red: number; blue: number } | null>(null);
     const pitchRef = React.useRef<HTMLDivElement>(null);
@@ -421,10 +426,33 @@ export default function FootballApp() {
                     <div className="absolute inset-0 pointer-events-none opacity-30" style={{ backgroundImage: "repeating-linear-gradient(115deg, rgba(123,199,66,0.07) 0px, rgba(123,199,66,0.07) 12px, transparent 12px, transparent 30px)" }} />
 
                     <div className="relative space-y-5">
-                        <div className="flex items-center gap-3">
-                            <img src="/logo.png" alt="Logo" className="h-12 w-12 object-contain" />
-                            <div><h1 className="text-2xl font-black italic text-white leading-none">CRACK 5</h1><p className="text-[10px] font-bold text-[#7BC742]/70 uppercase">Armá tu alineación</p></div>
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <img src="/logo.png" alt="Logo" className="h-10 w-10 object-contain" />
+                                <div>
+                                    <h1 className="text-xl font-black italic text-white leading-none">CRACK 5</h1>
+                                    <p className="text-[9px] font-bold text-[#7BC742]/70 uppercase">PRO EDITION</p>
+                                </div>
+                            </div>
+
+                            {/* Auth Status */}
+                            {user ? (
+                                <button onClick={handleSignOut} title="Cerrar sesión" className="text-zinc-500 hover:text-red-500 transition-colors p-1">
+                                    <LogOut size={16} />
+                                </button>
+                            ) : (
+                                <button onClick={() => setShowAuth(true)} className="bg-[#7BC742]/10 border border-[#7BC742]/30 px-2.5 py-1 text-[9px] font-black italic uppercase text-[#7BC742] hover:bg-[#7BC742]/20 transition-all rounded-sm flex items-center gap-1.5">
+                                    <LogIn size={11} /> INGRESAR
+                                </button>
+                            )}
                         </div>
+
+                        {user && (
+                            <div className="flex items-center gap-2 px-3 py-1.5 bg-[#7BC742]/5 border border-[#7BC742]/10 rounded-sm">
+                                <div className="h-1.5 w-1.5 rounded-full bg-cyan-400 animate-pulse" />
+                                <span className="text-[8px] font-black text-cyan-400 uppercase tracking-widest truncate">{user.email}</span>
+                            </div>
+                        )}
 
                         <button onClick={() => setShowLibrary(true)} className="flex w-full items-center justify-between px-3 py-2 text-[11px] font-black italic uppercase text-[#c8f07a] border border-[#7BC742]/25 bg-[#7BC742]/10 hover:bg-[#7BC742]/20 rounded-sm">
                             <div className="flex items-center gap-2"><BookUser size={14} /> Jugadores Guardados</div>
@@ -524,6 +552,7 @@ export default function FootballApp() {
             </div>
 
             {showLibrary && <LibraryPanel library={library} activePlayers={players} onAddToSession={addFromLibrary} onRemoveFromLibrary={(id: string) => persistLibrary(library.filter(e => e.id !== id))} onClose={() => setShowLibrary(false)} />}
+            {showAuth && <AuthModal onClose={() => setShowAuth(false)} />}
         </DndContext>
     );
 }
