@@ -240,6 +240,66 @@ const Pitch = React.forwardRef<HTMLDivElement, { children: React.ReactNode }>(({
 });
 Pitch.displayName = "Pitch";
 
+// ─── Library Modal ───────────────────────────────────────────────────────────
+function LibraryPanel({ library, activePlayers, onAddToSession, onRemoveFromLibrary, onClose }: {
+    library: LibraryEntry[];
+    activePlayers: Player[];
+    onAddToSession: (entry: LibraryEntry) => void;
+    onRemoveFromLibrary: (id: string) => void;
+    onClose: () => void;
+}) {
+    return (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+            <div className="w-full max-w-md bg-[#111f08] border border-[#7BC742]/30 rounded-sm shadow-2xl flex flex-col max-h-[80vh]">
+                <div className="p-4 border-b border-[#7BC742]/20 flex justify-between items-center">
+                    <h3 className="font-black italic uppercase text-white tracking-widest text-lg flex items-center gap-2">
+                        <BookUser size={20} className="text-[#7BC742]" /> Mis Cracks
+                    </h3>
+                    <button onClick={onClose} className="text-zinc-500 hover:text-white transition-colors">
+                        <Plus className="rotate-45" size={24} />
+                    </button>
+                </div>
+                <div className="overflow-y-auto p-4 space-y-2">
+                    {library.length === 0 ? (
+                        <p className="text-center py-10 text-zinc-500 italic uppercase text-[10px] font-bold">No hay jugadores guardados todavía</p>
+                    ) : (
+                        library.map(entry => {
+                            const isInSession = activePlayers.some(p => p.name === entry.name);
+                            return (
+                                <div key={entry.id} className="flex items-center justify-between bg-black/40 p-3 rounded-sm border border-white/5 group">
+                                    <div className="flex flex-col">
+                                        <span className="text-sm font-black italic uppercase text-white leading-tight">{entry.name}</span>
+                                        <div className="flex items-center gap-2 mt-1">
+                                            <StarRating value={entry.defaultLevel} readOnly size="xs" />
+                                            {entry.defaultIsGoalkeeper && <Shield size={8} className="text-yellow-500" />}
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-1">
+                                        <button
+                                            onClick={() => onAddToSession(entry)}
+                                            disabled={isInSession}
+                                            className={cn("px-3 py-1.5 text-[9px] font-black uppercase italic rounded-sm transition-all",
+                                                isInSession ? "bg-zinc-800 text-zinc-600 border border-transparent cursor-not-allowed" : "bg-[#7BC742]/10 text-[#7BC742] border border-[#7BC742]/30 hover:bg-[#7BC742]/20")}
+                                        >
+                                            {isInSession ? "En Cancha" : "Agregar"}
+                                        </button>
+                                        <button onClick={() => onRemoveFromLibrary(entry.id)} className="p-1.5 text-zinc-600 hover:text-red-500 transition-colors">
+                                            <Trash2 size={14} />
+                                        </button>
+                                    </div>
+                                </div>
+                            );
+                        })
+                    )}
+                </div>
+                <div className="p-4 bg-black/20 text-center text-[8px] font-bold text-zinc-600 uppercase tracking-widest border-t border-white/5">
+                    Crack 5 - Base de Datos Local
+                </div>
+            </div>
+        </div>
+    );
+}
+
 // ─── Main App ─────────────────────────────────────────────────────────────────
 export default function FootballApp() {
     const { players, setPlayers, hydrated } = usePlayerStorage();
@@ -332,8 +392,10 @@ export default function FootballApp() {
         setPlayers(prev => prev.map(p => p.id === id ? { ...p, level: level as any } : p));
     };
 
+    const resetPitch = () => setPlayers(prev => prev.map(p => ({ ...p, position: null })));
+
     const addFromLibrary = (entry: LibraryEntry) => {
-        if (prevFound => players.find(p => p.name === entry.name)) return;
+        if (players.some(p => p.name === entry.name)) return;
 
         // GK Constraint check for library players
         if (entry.defaultIsGoalkeeper && players.some(p => p.isGoalkeeper && p.team === entry.defaultTeam)) {
@@ -461,7 +523,7 @@ export default function FootballApp() {
                 </DragOverlay>
             </div>
 
-            {showLibrary && <LibraryPanel library={library} activePlayers={players} onAddToSession={addFromLibrary} onRemoveFromLibrary={id => persistLibrary(library.filter(e => e.id !== id))} onClose={() => setShowLibrary(false)} />}
+            {showLibrary && <LibraryPanel library={library} activePlayers={players} onAddToSession={addFromLibrary} onRemoveFromLibrary={(id: string) => persistLibrary(library.filter(e => e.id !== id))} onClose={() => setShowLibrary(false)} />}
         </DndContext>
     );
 }
