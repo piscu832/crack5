@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { doc, onSnapshot, setDoc, getDoc } from "firebase/firestore";
+import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
 export type Team = "red" | "blue";
@@ -13,35 +13,58 @@ export interface Player {
     position: { x: number; y: number } | null;
 }
 
-const STORAGE_KEY = "crack5_players";
+export interface LibraryEntry {
+    id: string;
+    name: string;
+    defaultTeam: Team;
+    defaultLevel: number;
+    defaultIsGoalkeeper: boolean;
+}
 
-function loadFromStorage(): Player[] {
+const STORAGE_KEY = "crack5_players";
+const LIBRARY_KEY = "crack5_library";
+const SESSIONS_KEY = "crack5_sessions";
+
+export interface GameSession {
+    id: string;
+    name: string;
+    players: Player[];
+    timestamp: number;
+}
+
+function loadFromStorage<T>(key: string): T[] {
     if (typeof window === "undefined") return [];
     try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(key);
         if (!raw) return [];
-        return JSON.parse(raw) as Player[];
+        return JSON.parse(raw) as T[];
     } catch {
         return [];
     }
 }
 
-function saveToStorage(players: Player[]) {
+function saveToStorage<T>(key: string, data: T[]) {
     if (typeof window === "undefined") return;
     try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(players));
+        localStorage.setItem(key, JSON.stringify(data));
     } catch { }
 }
 
 export function usePlayerStorage(userId?: string | null) {
     const [players, setPlayersState] = useState<Player[]>([]);
+    const [library, setLibraryState] = useState<LibraryEntry[]>([]);
+    const [sessions, setSessionsState] = useState<GameSession[]>([]);
     const [hydrated, setHydrated] = useState(false);
 
     // Initial load from LocalStorage
     useEffect(() => {
         if (!userId) {
-            const stored = loadFromStorage();
-            setPlayersState(stored);
+            const storedPlayers = loadFromStorage<Player>(STORAGE_KEY);
+            const storedLibrary = loadFromStorage<LibraryEntry>(LIBRARY_KEY);
+            const storedSessions = loadFromStorage<GameSession>(SESSIONS_KEY);
+            setPlayersState(storedPlayers);
+            setLibraryState(storedLibrary);
+            setSessionsState(storedSessions);
             setHydrated(true);
         }
     }, [userId]);
@@ -54,19 +77,38 @@ export function usePlayerStorage(userId?: string | null) {
         const userDocRef = doc(db, "users", userId);
 
         // Listen for changes in Firestore
-        const unsubscribe = onSnapshot(userDocRef, (docSnap) => {
-            if (docSnap.exists() && docSnap.data().players) {
-                setPlayersState(docSnap.data().players);
-            } else {
-                // If it's a new user with empty firestore, we can migrate local data
-                const local = loadFromStorage();
-                if (local.length > 0) {
-                    setDoc(userDocRef, { players: local }, { merge: true });
-                    setPlayersState(local);
+        const unsubscribe = onSnapshot(
+            userDocRef, 
+            (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    if (data.players) setPlayersState(data.players);
+                    if (data.library) setLibraryState(data.library);
+                    if (data.sessions) setSessionsState(data.sessions);
+                } else {
+                    // If it's a new user with empty firestore, we can migrate local data
+                    const localPlayers = loadFromStorage<Player>(STORAGE_KEY);
+                    const localLibrary = loadFromStorage<LibraryEntry>(LIBRARY_KEY);
+                    const localSessions = loadFromStorage<GameSession>(SESSIONS_KEY);
+                    if (localPlayers.length > 0 || localLibrary.length > 0 || localSessions.length > 0) {
+                        setDoc(userDocRef, {
+                            players: localPlayers,
+                            library: localLibrary,
+                            sessions: localSessions
+                        }, { merge: true }).catch(err => console.error("Error migrating to Firestore:", err));
+                        setPlayersState(localPlayers);
+                        setLibraryState(localLibrary);
+                        setSessionsState(localSessions);
+                    }
                 }
+                setHydrated(true);
+            },
+            (error) => {
+                console.error("Firestore listener error:", error);
+                // Ensure app still hydrates and works with local storage
+                setHydrated(true);
             }
-            setHydrated(true);
-        });
+        );
 
         return () => unsubscribe();
     }, [userId]);
@@ -77,12 +119,12 @@ export function usePlayerStorage(userId?: string | null) {
                 const next = typeof updater === "function" ? updater(prev) : updater;
 
                 // Always save to LocalStorage for offline/fallback
-                saveToStorage(next);
+                saveToStorage(STORAGE_KEY, next);
 
                 // If logged in, save to Firestore
                 if (userId) {
                     const userDocRef = doc(db, "users", userId);
-                    setDoc(userDocRef, { players: next }, { merge: true }).catch(err => console.error("Error saving to Firestore:", err));
+                    setDoc(userDocRef, { players: next }, { merge: true }).catch(err => console.error("Error saving players to Firestore:", err));
                 }
 
                 return next;
@@ -91,5 +133,35 @@ export function usePlayerStorage(userId?: string | null) {
         [userId]
     );
 
-    return { players, setPlayers, hydrated };
+    const setLibrary = useCallback(
+        (updater: LibraryEntry[] | ((prev: LibraryEntry[]) => LibraryEntry[])) => {
+            setLibraryState((prev) => {
+                const next = typeof updater === "function" ? updater(prev) : updater;
+                saveToStorage(LIBRARY_KEY, next);
+                if (userId) {
+                    const userDocRef = doc(db, "users", userId);
+                    setDoc(userDocRef, { library: next }, { merge: true }).catch(err => console.error("Error saving library to Firestore:", err));
+                }
+                return next;
+            });
+        },
+        [userId]
+    );
+
+    const setSessions = useCallback(
+        (updater: GameSession[] | ((prev: GameSession[]) => GameSession[])) => {
+            setSessionsState((prev) => {
+                const next = typeof updater === "function" ? updater(prev) : updater;
+                saveToStorage(SESSIONS_KEY, next);
+                if (userId) {
+                    const userDocRef = doc(db, "users", userId);
+                    setDoc(userDocRef, { sessions: next }, { merge: true }).catch(err => console.error("Error saving sessions:", err));
+                }
+                return next;
+            });
+        },
+        [userId]
+    );
+
+    return { players, setPlayers, library, setLibrary, sessions, setSessions, hydrated };
 }
