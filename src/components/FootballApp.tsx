@@ -197,7 +197,7 @@ function PlayerToken({ player, onToggleTeam, onRemove, onChangeLevel, onToggleGK
                     </span>
                 </div>
                 {/* Hover actions */}
-                <div className="absolute -top-2 -right-2 hidden group-hover:flex flex-col gap-1 z-10">
+                <div className="absolute -top-2 -right-8 hidden group-hover:flex flex-col gap-1 z-10">
                     <button onClick={(e) => { e.stopPropagation(); onToggleTeam(player.id); }}
                         className={cn("h-5 w-5 rounded-sm flex items-center justify-center text-white shadow text-[8px]",
                             player.team === "red" ? "bg-cyan-500" : "bg-yellow-500")} title="Cambiar a otro equipo">
@@ -598,10 +598,36 @@ export default function FootballApp() {
         if (!over) return;
         if (over.id === "pitch" && pitchRef.current) {
             const rect = pitchRef.current.getBoundingClientRect();
-            let sx = 0, sy = 0; if ("clientX" in activatorEvent) { sx = (activatorEvent as MouseEvent).clientX; sy = (activatorEvent as MouseEvent).clientY; }
-            const pctX = ((sx + delta.x - rect.left) / rect.width) * 100;
-            const pctY = ((sy + delta.y - rect.top) / rect.height) * 100;
-            setPlayers(prev => prev.map(p => p.id === active.id ? { ...p, position: { x: Math.max(5, Math.min(95, pctX)), y: Math.max(5, Math.min(95, pctY)) } } : p));
+            setPlayers(prev => prev.map(p => {
+                if (p.id === active.id) {
+                    let pctX, pctY;
+                    if (p.position) {
+                        pctX = p.position.x + (delta.x / rect.width) * 100;
+                        pctY = p.position.y + (delta.y / rect.height) * 100;
+                    } else {
+                        const translated = active.rect?.current?.translated;
+                        if (translated) {
+                            const centerX = translated.left + translated.width / 2;
+                            const centerY = translated.top + translated.height / 2;
+                            pctX = ((centerX - rect.left) / rect.width) * 100;
+                            pctY = ((centerY - rect.top) / rect.height) * 100;
+                        } else {
+                            let sx = 0, sy = 0; 
+                            if ("clientX" in activatorEvent) { 
+                                sx = (activatorEvent as MouseEvent).clientX; 
+                                sy = (activatorEvent as MouseEvent).clientY; 
+                            } else if ("changedTouches" in activatorEvent && (activatorEvent as any).changedTouches.length > 0) {
+                                sx = (activatorEvent as any).changedTouches[0].clientX;
+                                sy = (activatorEvent as any).changedTouches[0].clientY;
+                            }
+                            pctX = ((sx + delta.x - rect.left) / rect.width) * 100;
+                            pctY = ((sy + delta.y - rect.top) / rect.height) * 100;
+                        }
+                    }
+                    return { ...p, position: { x: Math.max(5, Math.min(95, pctX)), y: Math.max(5, Math.min(95, pctY)) } };
+                }
+                return p;
+            }));
             try { await Haptics.impact({ style: ImpactStyle.Light }); } catch (e) { /* ignore on web */ }
         } else if (over.id === "sidebar") {
             setPlayers(prev => prev.map(p => p.id === active.id ? { ...p, position: null } : p));
