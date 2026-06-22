@@ -455,7 +455,10 @@ export default function FootballApp() {
             return;
         }
 
-        setPlayers(prev => [...prev, player]);
+        setPlayers(prev => {
+            const filtered = prev.filter(p => p.name.toLowerCase() !== player.name.toLowerCase());
+            return [...filtered, player];
+        });
         if (saveToLib) {
             setLibrary(prev => {
                 const filtered = prev.filter(e => e.name.toLowerCase() !== newName.trim().toLowerCase());
@@ -549,9 +552,23 @@ export default function FootballApp() {
         });
         
         if (newPlayers.length > 0) {
-            setPlayers(prev => [...prev, ...newPlayers]);
+            setPlayers(prev => {
+                let next = [...prev];
+                newPlayers.forEach(np => {
+                    next = next.filter(p => p.name.toLowerCase() !== np.name.toLowerCase());
+                    next.push(np);
+                });
+                return next;
+            });
             if (newLibraryEntries.length > 0) {
-                setLibrary(prev => [...prev, ...newLibraryEntries]);
+                setLibrary(prev => {
+                    let next = [...prev];
+                    newLibraryEntries.forEach(nle => {
+                        next = next.filter(e => e.name.toLowerCase() !== nle.name.toLowerCase());
+                        next.push(nle);
+                    });
+                    return next;
+                });
             }
             setSaveMessage(`¡${newPlayers.length} jugadores agregados!`);
             setTimeout(() => setSaveMessage(""), 3000);
@@ -957,9 +974,32 @@ export default function FootballApp() {
                                         <h2 className="text-lg font-black italic text-white uppercase leading-none">3. Armar Equipos</h2>
                                         <p className="text-[9px] font-bold text-cyan-400 uppercase mt-1">Arriba: 🇦🇷 · Abajo: 🇧🇷</p>
                                     </div>
-                                    <button onClick={handleSaveAllToLibrary} className="bg-cyan-900/60 text-cyan-300 border border-cyan-500/30 px-3 py-2 text-[10px] font-black uppercase italic rounded-lg flex items-center gap-1.5 active:scale-95 transition-all shadow-lg">
-                                        <Save size={14} /> Guardar
-                                    </button>
+                                    <div className="flex gap-2">
+                                        <button onClick={() => {
+                                            const balanced = balanceTeams(players);
+                                            const bluePlayers = balanced.filter(p => p.team === "blue");
+                                            const redPlayers = balanced.filter(p => p.team === "red");
+                                            const positioned = balanced.map(p => {
+                                                if (p.team === "blue") {
+                                                    const index = bluePlayers.findIndex(x => x.id === p.id);
+                                                    return { ...p, position: { x: 20 + (index % 3) * 30, y: 15 + Math.floor(index / 3) * 15 } };
+                                                } else {
+                                                    const index = redPlayers.findIndex(x => x.id === p.id);
+                                                    return { ...p, position: { x: 20 + (index % 3) * 30, y: 85 - Math.floor(index / 3) * 15 } };
+                                                }
+                                            });
+                                            setPlayers(positioned);
+                                            const redTotal = balanced.filter(p => p.team === "red").reduce((s, p) => s + p.level, 0);
+                                            const blueTotal = balanced.filter(p => p.team === "blue").reduce((s, p) => s + p.level, 0);
+                                            setSaveMessage(`Equilibrio: 🇧🇷 ${redTotal}pts | 🇦🇷 ${blueTotal}pts`);
+                                            setTimeout(() => setSaveMessage(""), 4000);
+                                        }} className="bg-fuchsia-900/60 text-fuchsia-300 border border-fuchsia-500/30 px-3 py-2 text-[10px] font-black uppercase italic rounded-lg flex items-center gap-1.5 active:scale-95 transition-all shadow-lg">
+                                            <Shuffle size={14} /> Equilibrar
+                                        </button>
+                                        <button onClick={handleSaveAllToLibrary} className="bg-cyan-900/60 text-cyan-300 border border-cyan-500/30 px-3 py-2 text-[10px] font-black uppercase italic rounded-lg flex items-center gap-1.5 active:scale-95 transition-all shadow-lg">
+                                            <Save size={14} /> Guardar
+                                        </button>
+                                    </div>
                                 </div>
                                 
                                 {saveMessage && (
