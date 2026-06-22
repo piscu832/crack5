@@ -439,6 +439,7 @@ export default function FootballApp() {
     const [saveMessage, setSaveMessage] = useState("");
     const [sessionName, setSessionName] = useState("");
     const pitchRef = React.useRef<HTMLDivElement>(null);
+    const [wizardStep, setWizardStep] = useState<1 | 2 | 3>(1);
 
     const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
@@ -624,7 +625,10 @@ export default function FootballApp() {
                             pctY = ((sy + delta.y - rect.top) / rect.height) * 100;
                         }
                     }
-                    return { ...p, position: { x: Math.max(5, Math.min(95, pctX)), y: Math.max(5, Math.min(95, pctY)) } };
+                    const finalX = Math.max(5, Math.min(95, pctX));
+                    const finalY = Math.max(5, Math.min(95, pctY));
+                    const newTeam = finalY < 50 ? "blue" : "red";
+                    return { ...p, position: { x: finalX, y: finalY }, team: newTeam };
                 }
                 return p;
             }));
@@ -691,8 +695,10 @@ export default function FootballApp() {
 
     return (
         <DndContext sensors={sensors} onDragStart={({ active }) => setActiveId(active.id)} onDragEnd={handleDragEnd}>
-            <div className="flex min-h-screen flex-col md:flex-row bg-[#090310]">
-                <aside className="relative flex w-full flex-col border-b border-fuchsia-500/20 md:h-screen md:w-72 md:border-b-0 md:border-r p-5 overflow-y-auto z-10" style={{ background: "linear-gradient(160deg, #110524 0%, #090310 100%)" }}>
+            <div className="flex min-h-screen bg-[#090310]">
+                {/* --- DESKTOP VIEW --- */}
+                <div className="hidden md:flex flex-row w-full">
+                    <aside className="relative flex w-72 flex-col h-screen border-r border-fuchsia-500/20 p-5 overflow-y-auto z-10 shrink-0" style={{ background: "linear-gradient(160deg, #110524 0%, #090310 100%)" }}>
                     <div className="absolute inset-0 pointer-events-none opacity-30" style={{ backgroundImage: "repeating-linear-gradient(115deg, rgba(217,70,239,0.05) 0px, rgba(217,70,239,0.05) 12px, transparent 12px, transparent 30px)" }} />
 
                     <div className="relative space-y-5">
@@ -882,6 +888,106 @@ export default function FootballApp() {
                         </div>
                     </div>
                 </main>
+                </div>
+
+                {/* --- MOBILE WIZARD VIEW --- */}
+                <div className="flex flex-col w-full min-h-screen md:hidden relative bg-[#090310]">
+                    {/* Mobile Header */}
+                    <div className="flex items-center justify-between p-4 border-b border-fuchsia-500/20 bg-[#110524]">
+                        <div className="flex items-center gap-2">
+                            <img src="/logo.png" alt="Logo" className="h-8 w-8 object-contain drop-shadow-[0_0_10px_rgba(217,70,239,0.8)]" />
+                            <h1 className="text-xl font-black italic text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-400 to-cyan-400 leading-none">CRACK 5</h1>
+                        </div>
+                        <div className="flex gap-2">
+                            {wizardStep > 1 && (
+                                <button onClick={() => setWizardStep(wizardStep - 1 as any)} className="px-3 py-1.5 bg-black/40 border border-white/10 rounded-lg text-white text-[10px] font-black uppercase transition-colors hover:bg-white/10">Atrás</button>
+                            )}
+                            {wizardStep === 3 && (
+                                <button onClick={() => { setWizardStep(1); setPlayers([]); setBulkText(""); }} className="px-3 py-1.5 bg-red-900/40 border border-red-500/30 text-red-400 rounded-lg text-[10px] font-black uppercase transition-colors hover:bg-red-900/60">Inicio</button>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="flex-1 p-4 overflow-y-auto overflow-x-hidden">
+                        {wizardStep === 1 && (
+                            <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
+                                <h2 className="text-lg font-black italic text-white uppercase flex items-center gap-2"><ClipboardPaste size={18} className="text-fuchsia-400"/> 1. Cargar Jugadores</h2>
+                                <p className="text-[10px] text-fuchsia-300 uppercase font-bold tracking-wide">Pega tu lista de WhatsApp aquí (1 por línea)</p>
+                                <textarea 
+                                    value={bulkText} 
+                                    onChange={e => setBulkText(e.target.value)} 
+                                    className="w-full h-64 bg-black/40 border border-fuchsia-500/30 rounded-lg p-4 text-white text-sm focus:outline-none focus:border-fuchsia-400 focus:ring-1 focus:ring-fuchsia-400 resize-none font-bold uppercase leading-relaxed shadow-inner"
+                                    placeholder="1. Gonza&#10;2. Adolfo&#10;3. Tomy"
+                                />
+                                <button 
+                                    onClick={() => { handleBulkAdd(); setWizardStep(2); }} 
+                                    disabled={!bulkText.trim()} 
+                                    className="w-full py-3.5 mt-4 bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white font-black uppercase italic tracking-widest text-xs rounded-lg shadow-[0_0_20px_rgba(217,70,239,0.4)] hover:brightness-110 active:scale-95 disabled:opacity-50 disabled:active:scale-100 disabled:hover:brightness-100 transition-all flex items-center justify-center gap-2"
+                                >
+                                    Continuar <span className="bg-white/20 px-1.5 rounded-sm">{bulkText.split('\n').filter(l => l.replace(/^[\d.\-\s]+/, '').trim()).length} Jugadores</span>
+                                </button>
+                            </div>
+                        )}
+
+                        {wizardStep === 2 && (
+                            <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
+                                <h2 className="text-lg font-black italic text-white uppercase flex items-center gap-2"><Star size={18} className="text-yellow-400"/> 2. Nivel de Jugadores</h2>
+                                <p className="text-[10px] text-yellow-400/80 uppercase font-bold tracking-wide mb-4">Define las estrellas de cada crack</p>
+                                
+                                <div className="space-y-2.5 pb-24">
+                                    {players.map(p => (
+                                        <div key={p.id} className="flex items-center justify-between p-3.5 bg-black/40 border border-white/5 rounded-xl shadow-md">
+                                            <span className="text-sm font-black uppercase italic text-white truncate pr-2">{p.name}</span>
+                                            <StarRating value={p.level} onChange={(v) => updateLevel(p.id, v)} />
+                                        </div>
+                                    ))}
+                                </div>
+                                <div className="fixed bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-[#090310] via-[#090310] to-transparent z-20 md:hidden">
+                                    <button onClick={() => setWizardStep(3)} className="w-full py-3.5 bg-gradient-to-r from-cyan-600 to-blue-600 text-white font-black uppercase italic tracking-widest text-xs rounded-lg shadow-[0_0_20px_rgba(6,182,212,0.4)] hover:brightness-110 active:scale-95 transition-all">
+                                        Ir a la Cancha
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {wizardStep === 3 && (
+                            <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-300 h-full flex flex-col pb-6">
+                                <div className="flex items-center justify-between">
+                                    <div>
+                                        <h2 className="text-lg font-black italic text-white uppercase leading-none">3. Armar Equipos</h2>
+                                        <p className="text-[9px] font-bold text-cyan-400 uppercase mt-1">Arriba: 🇦🇷 · Abajo: 🇧🇷</p>
+                                    </div>
+                                    <button onClick={handleSaveAllToLibrary} className="bg-cyan-900/60 text-cyan-300 border border-cyan-500/30 px-3 py-2 text-[10px] font-black uppercase italic rounded-lg flex items-center gap-1.5 active:scale-95 transition-all shadow-lg">
+                                        <Save size={14} /> Guardar
+                                    </button>
+                                </div>
+                                
+                                {saveMessage && (
+                                    <div className="bg-cyan-500/10 border border-cyan-500/30 px-2 py-2 text-center rounded-lg animate-pulse">
+                                        <p className="text-[10px] font-black text-cyan-400 uppercase italic">{saveMessage}</p>
+                                    </div>
+                                )}
+
+                                <div className="w-full max-w-[380px] mx-auto z-10 relative">
+                                    <Pitch ref={pitchRef}>
+                                        {onPitch.map(p => <PlayerToken key={p.id} player={p} isInPitch onToggleTeam={toggleTeam} onRemove={id => setPlayers(prev => prev.filter(x => x.id !== id))} onChangeLevel={updateLevel} onToggleGK={toggleGK} onSaveToLibrary={handleSaveToLibrary} />)}
+                                    </Pitch>
+                                </div>
+
+                                <div className="flex-1 mt-6">
+                                    <div className="flex items-center justify-between mb-3 border-b border-white/10 pb-2">
+                                        <h3 className="text-[11px] font-black uppercase text-white/70 tracking-widest flex items-center gap-1.5"><BookUser size={12}/> Banquillo</h3>
+                                        <span className="bg-white/10 text-white px-2 py-0.5 rounded-md text-[10px] font-black">{bench.length}</span>
+                                    </div>
+                                    <div className="space-y-2.5">
+                                         {bench.map(p => <PlayerToken key={p.id} player={p} onToggleTeam={toggleTeam} onRemove={id => setPlayers(prev => prev.filter(x => x.id !== id))} onChangeLevel={updateLevel} onToggleGK={toggleGK} onSaveToLibrary={handleSaveToLibrary} />)}
+                                         {bench.length === 0 && <p className="text-center text-[10px] font-bold uppercase text-zinc-600 mt-6">Todos en la cancha</p>}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
 
                 <DragOverlay>
                     {activeId && players.find(p => p.id === activeId) && (
