@@ -157,8 +157,8 @@ function balanceTeams(players: Player[]): Player[] {
 }
 
 // ─── Player Token ──────────────────────────────────────────────────────────────
-function PlayerToken({ player, onToggleTeam, onRemove, onChangeLevel, onToggleGK, onSaveToLibrary, isInPitch = false }:
-    { player: Player; onToggleTeam: (id: string) => void; onRemove: (id: string) => void; onChangeLevel?: (id: string, level: number) => void; onToggleGK?: (id: string) => void; onSaveToLibrary?: (player: Player) => void; isInPitch?: boolean; }) {
+function PlayerToken({ player, onToggleTeam, onRemove, onChangeLevel, onToggleGK, onSaveToLibrary, onTogglePitch, isInPitch = false }:
+    { player: Player; onToggleTeam: (id: string) => void; onRemove: (id: string) => void; onChangeLevel?: (id: string, level: number) => void; onToggleGK?: (id: string) => void; onSaveToLibrary?: (player: Player) => void; onTogglePitch?: (id: string) => void; isInPitch?: boolean; }) {
     const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: player.id });
 
     const style: React.CSSProperties = {
@@ -191,7 +191,7 @@ function PlayerToken({ player, onToggleTeam, onRemove, onChangeLevel, onToggleGK
                     size="xs"
                 />
                 <div className="flex flex-col items-center">
-                    <span className="whitespace-nowrap rounded-lg bg-black/70 border border-white/20 px-2 py-0.5 text-[9px] font-black uppercase italic text-white tracking-wide backdrop-blur-md shadow-lg flex items-center gap-1">
+                    <span onClick={() => onTogglePitch?.(player.id)} className="whitespace-nowrap rounded-lg bg-black/70 border border-white/20 px-2 py-0.5 text-[9px] font-black uppercase italic text-white tracking-wide backdrop-blur-md shadow-lg flex items-center gap-1 cursor-pointer hover:bg-black/90 transition-colors">
                         {player.isGoalkeeper && <Shield size={8} className="text-yellow-400" />}
                         {player.name}
                     </span>
@@ -230,7 +230,7 @@ function PlayerToken({ player, onToggleTeam, onRemove, onChangeLevel, onToggleGK
             </div>
             <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 overflow-hidden">
-                    <span className="block truncate text-sm font-black uppercase italic tracking-wide text-white">{player.name}</span>
+                    <span onClick={() => onTogglePitch?.(player.id)} className="block truncate text-sm font-black uppercase italic tracking-wide text-white cursor-pointer hover:text-cyan-300 transition-colors">{player.name}</span>
                     {player.isGoalkeeper && <span className="bg-yellow-500/20 text-yellow-500 text-[8px] font-black uppercase px-1 rounded-px border border-yellow-500/30">GK</span>}
                 </div>
                 <StarRating value={player.level} onChange={onChangeLevel ? (v) => onChangeLevel(player.id, v) : undefined} readOnly={!onChangeLevel} size="xs" />
@@ -454,11 +454,13 @@ export default function FootballApp() {
             alert(`Ya hay un arquero en el equipo de ${selectedTeam === "red" ? "Brasil" : "Argentina"}.`);
             return;
         }
+        
+        if (players.some(p => p.name.toLowerCase() === newName.trim().toLowerCase())) {
+            alert("Ya existe un jugador con este nombre.");
+            return;
+        }
 
-        setPlayers(prev => {
-            const filtered = prev.filter(p => p.name.toLowerCase() !== player.name.toLowerCase());
-            return [...filtered, player];
-        });
+        setPlayers(prev => [...prev, player]);
         if (saveToLib) {
             setLibrary(prev => {
                 const filtered = prev.filter(e => e.name.toLowerCase() !== newName.trim().toLowerCase());
@@ -523,6 +525,10 @@ export default function FootballApp() {
         lines.forEach(line => {
             const cleanName = line.replace(/^[\d.\-\s]+/, '').trim();
             if (cleanName) {
+                if (players.some(p => p.name.toLowerCase() === cleanName.toLowerCase()) || newPlayers.some(p => p.name.toLowerCase() === cleanName.toLowerCase())) {
+                    return;
+                }
+                
                 const id = `p${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
                 const existing = library.find(e => e.name.toLowerCase() === cleanName.toLowerCase());
                 
@@ -552,14 +558,7 @@ export default function FootballApp() {
         });
         
         if (newPlayers.length > 0) {
-            setPlayers(prev => {
-                let next = [...prev];
-                newPlayers.forEach(np => {
-                    next = next.filter(p => p.name.toLowerCase() !== np.name.toLowerCase());
-                    next.push(np);
-                });
-                return next;
-            });
+            setPlayers(prev => [...prev, ...newPlayers]);
             if (newLibraryEntries.length > 0) {
                 setLibrary(prev => {
                     let next = [...prev];
@@ -611,6 +610,33 @@ export default function FootballApp() {
         try { Haptics.impact({ style: ImpactStyle.Heavy }); } catch (e) {}
     };
 
+    const togglePitch = (id: string) => {
+        setPlayers(prev => {
+            const player = prev.find(p => p.id === id);
+            if (!player) return prev;
+
+            if (player.position) {
+                // Send to bench
+                return prev.map(p => p.id === id ? { ...p, position: null } : p);
+            } else {
+                // Send to pitch
+                const teamPlayersOnPitch = prev.filter(x => x.position && x.team === player.team);
+                if (teamPlayersOnPitch.length >= 5) {
+                    alert(`El equipo de ${player.team === "red" ? "Brasil" : "Argentina"} ya tiene 5 jugadores en la cancha.`);
+                    return prev;
+                }
+                
+                const index = teamPlayersOnPitch.length;
+                const position = player.team === "red" 
+                    ? { x: 20 + (index % 3) * 30, y: 85 - Math.floor(index / 3) * 15 }
+                    : { x: 20 + (index % 3) * 30, y: 15 + Math.floor(index / 3) * 15 };
+                    
+                return prev.map(p => p.id === id ? { ...p, position } : p);
+            }
+        });
+        try { Haptics.impact({ style: ImpactStyle.Light }); } catch (e) {}
+    };
+
     const handleDragEnd = async ({ active, over, activatorEvent, delta }: DragEndEvent) => {
         setActiveId(null);
         if (!over) return;
@@ -645,6 +671,13 @@ export default function FootballApp() {
                     const finalX = Math.max(5, Math.min(95, pctX));
                     const finalY = Math.max(5, Math.min(95, pctY));
                     const newTeam = finalY < 50 ? "blue" : "red";
+                    
+                    const teamPlayersOnPitch = prev.filter(x => x.position && x.id !== p.id && x.team === newTeam);
+                    if (teamPlayersOnPitch.length >= 5) {
+                        alert(`El equipo de ${newTeam === "red" ? "Brasil" : "Argentina"} ya tiene 5 jugadores en la cancha.`);
+                        return p;
+                    }
+                    
                     return { ...p, position: { x: finalX, y: finalY }, team: newTeam };
                 }
                 return p;
@@ -860,7 +893,7 @@ export default function FootballApp() {
                             <span>▶ Banquillo</span><span className="bg-cyan-500/20 px-1.5 rounded-sm text-white">{bench.length}</span>
                         </div>
                         <div className="space-y-2 pb-5">
-                            {bench.map(p => <PlayerToken key={p.id} player={p} onToggleTeam={toggleTeam} onRemove={id => setPlayers(prev => prev.filter(x => x.id !== id))} onChangeLevel={updateLevel} onToggleGK={toggleGK} onSaveToLibrary={handleSaveToLibrary} />)}
+                            {bench.map(p => <PlayerToken key={p.id} player={p} onToggleTeam={toggleTeam} onRemove={id => setPlayers(prev => prev.filter(x => x.id !== id))} onChangeLevel={updateLevel} onToggleGK={toggleGK} onSaveToLibrary={handleSaveToLibrary} onTogglePitch={togglePitch} />)}
                         </div>
                     </div>
                 </aside>
@@ -871,7 +904,7 @@ export default function FootballApp() {
                             <h2 className="text-3xl font-black italic uppercase text-white tracking-tight">La Cancha</h2>
                             <p className="text-[10px] font-bold text-[#7BC742]/60 uppercase tracking-widest">Arrastrá jugadores · Tocá el ícono para cambiar equipo</p>
                         </div>
-                        <Pitch ref={pitchRef}>{onPitch.map(p => <PlayerToken key={p.id} player={p} isInPitch onToggleTeam={toggleTeam} onRemove={id => setPlayers(prev => prev.filter(x => x.id !== id))} onChangeLevel={updateLevel} onToggleGK={toggleGK} onSaveToLibrary={handleSaveToLibrary} />)}</Pitch>
+                        <Pitch ref={pitchRef}>{onPitch.map(p => <PlayerToken key={p.id} player={p} isInPitch onToggleTeam={toggleTeam} onRemove={id => setPlayers(prev => prev.filter(x => x.id !== id))} onChangeLevel={updateLevel} onToggleGK={toggleGK} onSaveToLibrary={handleSaveToLibrary} onTogglePitch={togglePitch} />)}</Pitch>
 
                         <div className="grid grid-cols-2 gap-4">
                             {(["red", "blue"] as Team[]).map(t => {
@@ -1037,7 +1070,7 @@ export default function FootballApp() {
 
                                 <div className="w-full max-w-[380px] mx-auto z-10 relative">
                                     <Pitch ref={pitchRef}>
-                                        {onPitch.map(p => <PlayerToken key={p.id} player={p} isInPitch onToggleTeam={toggleTeam} onRemove={id => setPlayers(prev => prev.filter(x => x.id !== id))} onChangeLevel={updateLevel} onToggleGK={toggleGK} onSaveToLibrary={handleSaveToLibrary} />)}
+                                        {onPitch.map(p => <PlayerToken key={p.id} player={p} isInPitch onToggleTeam={toggleTeam} onRemove={id => setPlayers(prev => prev.filter(x => x.id !== id))} onChangeLevel={updateLevel} onToggleGK={toggleGK} onSaveToLibrary={handleSaveToLibrary} onTogglePitch={togglePitch} />)}
                                     </Pitch>
                                 </div>
 
@@ -1047,7 +1080,7 @@ export default function FootballApp() {
                                         <span className="bg-white/10 text-white px-2 py-0.5 rounded-md text-[10px] font-black">{bench.length}</span>
                                     </div>
                                     <div className="space-y-2.5">
-                                         {bench.map(p => <PlayerToken key={p.id} player={p} onToggleTeam={toggleTeam} onRemove={id => setPlayers(prev => prev.filter(x => x.id !== id))} onChangeLevel={updateLevel} onToggleGK={toggleGK} onSaveToLibrary={handleSaveToLibrary} />)}
+                                         {bench.map(p => <PlayerToken key={p.id} player={p} onToggleTeam={toggleTeam} onRemove={id => setPlayers(prev => prev.filter(x => x.id !== id))} onChangeLevel={updateLevel} onToggleGK={toggleGK} onSaveToLibrary={handleSaveToLibrary} onTogglePitch={togglePitch} />)}
                                          {bench.length === 0 && <p className="text-center text-[10px] font-bold uppercase text-zinc-600 mt-6">Todos en la cancha</p>}
                                     </div>
                                 </div>
