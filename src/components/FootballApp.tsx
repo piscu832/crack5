@@ -974,7 +974,10 @@ export default function FootballApp() {
                                         <h2 className="text-lg font-black italic text-white uppercase leading-none">3. Armar Equipos</h2>
                                         <p className="text-[9px] font-bold text-cyan-400 uppercase mt-1">Arriba: 🇦🇷 · Abajo: 🇧🇷</p>
                                     </div>
-                                    <div className="flex gap-2">
+                                    <div className="flex gap-1.5">
+                                        <button onClick={resetPitch} className="bg-orange-900/60 text-orange-300 border border-orange-500/30 px-2.5 py-2 text-[10px] font-black uppercase italic rounded-lg flex items-center gap-1 active:scale-95 transition-all shadow-lg" title="Al Banco">
+                                            <RefreshCcw size={14} /> <span className="hidden sm:inline">Banco</span>
+                                        </button>
                                         <button onClick={() => {
                                             const balanced = balanceTeams(players);
                                             const bluePlayers = balanced.filter(p => p.team === "blue");
@@ -993,11 +996,14 @@ export default function FootballApp() {
                                             const blueTotal = balanced.filter(p => p.team === "blue").reduce((s, p) => s + p.level, 0);
                                             setSaveMessage(`Equilibrio: 🇧🇷 ${redTotal}pts | 🇦🇷 ${blueTotal}pts`);
                                             setTimeout(() => setSaveMessage(""), 4000);
-                                        }} className="bg-fuchsia-900/60 text-fuchsia-300 border border-fuchsia-500/30 px-3 py-2 text-[10px] font-black uppercase italic rounded-lg flex items-center gap-1.5 active:scale-95 transition-all shadow-lg">
-                                            <Shuffle size={14} /> Equilibrar
+                                        }} className="bg-fuchsia-900/60 text-fuchsia-300 border border-fuchsia-500/30 px-2.5 py-2 text-[10px] font-black uppercase italic rounded-lg flex items-center gap-1 active:scale-95 transition-all shadow-lg" title="Equilibrar">
+                                            <Shuffle size={14} /> <span className="hidden sm:inline">Equilibrar</span>
                                         </button>
-                                        <button onClick={handleSaveAllToLibrary} className="bg-cyan-900/60 text-cyan-300 border border-cyan-500/30 px-3 py-2 text-[10px] font-black uppercase italic rounded-lg flex items-center gap-1.5 active:scale-95 transition-all shadow-lg">
-                                            <Save size={14} /> Guardar
+                                        <button onClick={() => {
+                                            if (players.length === 0) return;
+                                            setSessionName(`Partido ${new Date().toLocaleDateString()}`);
+                                        }} className="bg-cyan-900/60 text-cyan-300 border border-cyan-500/30 px-2.5 py-2 text-[10px] font-black uppercase italic rounded-lg flex items-center gap-1 active:scale-95 transition-all shadow-lg" title="Guardar Formación">
+                                            <Save size={14} /> <span className="hidden sm:inline">Guardar</span>
                                         </button>
                                     </div>
                                 </div>
@@ -1006,6 +1012,27 @@ export default function FootballApp() {
                                     <div className="bg-cyan-500/10 border border-cyan-500/30 px-2 py-2 text-center rounded-lg animate-pulse">
                                         <p className="text-[10px] font-black text-cyan-400 uppercase italic">{saveMessage}</p>
                                     </div>
+                                )}
+
+                                {sessionName && (
+                                    <form onSubmit={handleSaveSession} className="animate-in fade-in slide-in-from-top-2 duration-300 mb-2 mt-2">
+                                        <div className="flex gap-1 p-1 bg-black/40 border border-cyan-500/20 rounded-lg">
+                                            <input
+                                                autoFocus
+                                                type="text"
+                                                value={sessionName}
+                                                onChange={e => setSessionName(e.target.value)}
+                                                placeholder="Nombre..."
+                                                className="flex-1 bg-transparent px-2 py-1.5 text-[10px] text-white focus:outline-none uppercase font-bold"
+                                            />
+                                            <button type="submit" className="bg-cyan-600 text-white px-3 py-1.5 rounded-sm hover:bg-cyan-500 transition-all">
+                                                <CheckCircle2 size={14} />
+                                            </button>
+                                            <button type="button" onClick={() => setSessionName("")} className="bg-black/40 text-zinc-500 px-2 rounded-sm">
+                                                <Plus className="rotate-45" size={14} />
+                                            </button>
+                                        </div>
+                                    </form>
                                 )}
 
                                 <div className="w-full max-w-[380px] mx-auto z-10 relative">
