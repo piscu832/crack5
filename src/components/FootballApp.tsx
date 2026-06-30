@@ -460,6 +460,12 @@ export default function FootballApp() {
             return;
         }
 
+        const benchSize = players.filter(p => !p.position).length;
+        if (benchSize >= 10) {
+            alert("El banquillo ya tiene 10 jugadores. Mueve algunos a la cancha antes de agregar más.");
+            return;
+        }
+
         setPlayers(prev => [...prev, player]);
         if (saveToLib) {
             setLibrary(prev => {
@@ -558,7 +564,14 @@ export default function FootballApp() {
         });
         
         if (newPlayers.length > 0) {
-            setPlayers(prev => [...prev, ...newPlayers]);
+            const currentBenchSize = players.filter(p => !p.position).length;
+            const availableSlots = Math.max(0, 10 - currentBenchSize);
+            const playersToAdd = newPlayers.slice(0, availableSlots);
+            
+            if (playersToAdd.length > 0) {
+                setPlayers(prev => [...prev, ...playersToAdd]);
+            }
+            
             if (newLibraryEntries.length > 0) {
                 setLibrary(prev => {
                     let next = [...prev];
@@ -569,7 +582,12 @@ export default function FootballApp() {
                     return next;
                 });
             }
-            setSaveMessage(`¡${newPlayers.length} jugadores agregados!`);
+            
+            if (playersToAdd.length < newPlayers.length) {
+                setSaveMessage(`¡${playersToAdd.length} al banquillo y ${newPlayers.length} a Mis Cracks!`);
+            } else {
+                setSaveMessage(`¡${newPlayers.length} jugadores agregados!`);
+            }
             setTimeout(() => setSaveMessage(""), 3000);
             try { Haptics.impact({ style: ImpactStyle.Heavy }); } catch (e) {}
         }
@@ -637,6 +655,11 @@ export default function FootballApp() {
 
             if (player.position) {
                 // Send to bench
+                const benchSize = prev.filter(x => !x.position).length;
+                if (benchSize >= 10) {
+                    alert("El banquillo ya está lleno (máximo 10).");
+                    return prev;
+                }
                 return prev.map(p => p.id === id ? { ...p, position: null } : p);
             } else {
                 // Send to pitch
@@ -704,7 +727,17 @@ export default function FootballApp() {
             }));
             try { await Haptics.impact({ style: ImpactStyle.Light }); } catch (e) { /* ignore on web */ }
         } else if (over.id === "sidebar") {
-            setPlayers(prev => prev.map(p => p.id === active.id ? { ...p, position: null } : p));
+            setPlayers(prev => {
+                const isAlreadyInBench = !prev.find(p => p.id === active.id)?.position;
+                if (isAlreadyInBench) return prev;
+                
+                const benchSize = prev.filter(x => !x.position).length;
+                if (benchSize >= 10) {
+                    alert("El banquillo ya está lleno (máximo 10).");
+                    return prev;
+                }
+                return prev.map(p => p.id === active.id ? { ...p, position: null } : p);
+            });
             try { await Haptics.impact({ style: ImpactStyle.Light }); } catch (e) { /* ignore on web */ }
         }
     };
@@ -741,10 +774,26 @@ export default function FootballApp() {
         setPlayers(prev => prev.map(p => p.id === id ? { ...p, level: level as any } : p));
     };
 
-    const resetPitch = () => setPlayers(prev => prev.map(p => ({ ...p, position: null })));
+    const resetPitch = () => setPlayers(prev => {
+        const benchSize = prev.filter(p => !p.position).length;
+        let available = Math.max(0, 10 - benchSize);
+        return prev.map(p => {
+            if (p.position && available > 0) {
+                available--;
+                return { ...p, position: null };
+            }
+            return p;
+        });
+    });
 
     const addFromLibrary = (entry: LibraryEntry) => {
         if (players.some(p => p.name === entry.name)) return;
+        
+        const benchSize = players.filter(p => !p.position).length;
+        if (benchSize >= 10) {
+            alert("El banquillo ya tiene 10 jugadores. Mueve algunos a la cancha antes de agregar más.");
+            return;
+        }
 
         // GK Constraint check for library players
         if (entry.defaultIsGoalkeeper && players.some(p => p.isGoalkeeper && p.team === entry.defaultTeam)) {
