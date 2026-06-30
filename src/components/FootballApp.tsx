@@ -602,11 +602,31 @@ export default function FootballApp() {
 
     const handleAutoBalance = () => {
         const balanced = balanceTeams(players);
-        setPlayers(balanced);
+        const bluePlayers = balanced.filter(p => p.team === "blue");
+        const redPlayers = balanced.filter(p => p.team === "red");
+        
+        const positioned = balanced.map(p => {
+            if (p.team === "blue") {
+                const index = bluePlayers.findIndex(x => x.id === p.id);
+                if (index >= 5) return { ...p, position: null };
+                return { ...p, position: { x: 20 + (index % 3) * 30, y: 15 + Math.floor(index / 3) * 15 } };
+            } else {
+                const index = redPlayers.findIndex(x => x.id === p.id);
+                if (index >= 5) return { ...p, position: null };
+                return { ...p, position: { x: 20 + (index % 3) * 30, y: 85 - Math.floor(index / 3) * 15 } };
+            }
+        });
+        
+        setPlayers(positioned);
+        
         const redTotal = balanced.filter(p => p.team === "red").reduce((s, p) => s + p.level, 0);
         const blueTotal = balanced.filter(p => p.team === "blue").reduce((s, p) => s + p.level, 0);
         setBalanceResult({ red: redTotal, blue: blueTotal });
-        setTimeout(() => setBalanceResult(null), 4000);
+        setSaveMessage(`Equilibrio: 🇧🇷 ${redTotal}pts | 🇦🇷 ${blueTotal}pts`);
+        setTimeout(() => {
+            setBalanceResult(null);
+            setSaveMessage("");
+        }, 4000);
         try { Haptics.impact({ style: ImpactStyle.Heavy }); } catch (e) {}
     };
 
@@ -1011,25 +1031,7 @@ export default function FootballApp() {
                                         <button onClick={resetPitch} className="bg-orange-900/60 text-orange-300 border border-orange-500/30 px-2.5 py-2 text-[10px] font-black uppercase italic rounded-lg flex items-center gap-1 active:scale-95 transition-all shadow-lg" title="Al Banco">
                                             <RefreshCcw size={14} /> <span className="hidden sm:inline">Banco</span>
                                         </button>
-                                        <button onClick={() => {
-                                            const balanced = balanceTeams(players);
-                                            const bluePlayers = balanced.filter(p => p.team === "blue");
-                                            const redPlayers = balanced.filter(p => p.team === "red");
-                                            const positioned = balanced.map(p => {
-                                                if (p.team === "blue") {
-                                                    const index = bluePlayers.findIndex(x => x.id === p.id);
-                                                    return { ...p, position: { x: 20 + (index % 3) * 30, y: 15 + Math.floor(index / 3) * 15 } };
-                                                } else {
-                                                    const index = redPlayers.findIndex(x => x.id === p.id);
-                                                    return { ...p, position: { x: 20 + (index % 3) * 30, y: 85 - Math.floor(index / 3) * 15 } };
-                                                }
-                                            });
-                                            setPlayers(positioned);
-                                            const redTotal = balanced.filter(p => p.team === "red").reduce((s, p) => s + p.level, 0);
-                                            const blueTotal = balanced.filter(p => p.team === "blue").reduce((s, p) => s + p.level, 0);
-                                            setSaveMessage(`Equilibrio: 🇧🇷 ${redTotal}pts | 🇦🇷 ${blueTotal}pts`);
-                                            setTimeout(() => setSaveMessage(""), 4000);
-                                        }} className="bg-fuchsia-900/60 text-fuchsia-300 border border-fuchsia-500/30 px-2.5 py-2 text-[10px] font-black uppercase italic rounded-lg flex items-center gap-1 active:scale-95 transition-all shadow-lg" title="Equilibrar">
+                                        <button onClick={handleAutoBalance} className="bg-fuchsia-900/60 text-fuchsia-300 border border-fuchsia-500/30 px-2.5 py-2 text-[10px] font-black uppercase italic rounded-lg flex items-center gap-1 active:scale-95 transition-all shadow-lg" title="Equilibrar">
                                             <Shuffle size={14} /> <span className="hidden sm:inline">Equilibrar</span>
                                         </button>
                                         <button onClick={() => {
