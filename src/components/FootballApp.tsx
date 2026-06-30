@@ -520,6 +520,15 @@ export default function FootballApp() {
         try { Haptics.impact({ style: ImpactStyle.Medium }); } catch (e) {}
     };
 
+    const handleClearBench = () => {
+        if (players.length > 0) {
+            handleSaveAllToLibrary();
+        }
+        setPlayers(prev => prev.filter(p => p.position));
+        setSaveMessage("Banquillo guardado y vaciado");
+        setTimeout(() => setSaveMessage(""), 3000);
+    };
+
     const handleBulkAdd = () => {
         if (!bulkText.trim()) return;
         const lines = bulkText.split('\n');
@@ -882,8 +891,8 @@ export default function FootballApp() {
                         </form>
 
                         <div className="grid grid-cols-2 gap-2">
-                            <button onClick={resetPitch} className="flex items-center justify-center gap-2 py-2 text-[10px] font-black uppercase italic bg-white/5 border border-white/10 text-[#7BC742] rounded-sm hover:bg-white/10"><RefreshCcw size={12} /> Limpiar</button>
-                            <button onClick={() => setPlayers([])} className="flex items-center justify-center gap-2 py-2 text-[10px] font-black uppercase italic bg-red-900/10 border border-red-900/20 text-red-500 rounded-sm hover:bg-red-900/20"><Trash2 size={12} /> Vaciar</button>
+                            <button onClick={resetPitch} className="flex items-center justify-center gap-2 py-2 text-[10px] font-black uppercase italic bg-white/5 border border-white/10 text-[#7BC742] rounded-sm hover:bg-white/10"><RefreshCcw size={12} /> Limpiar Cancha</button>
+                            <button onClick={handleClearBench} disabled={bench.length === 0} className="flex items-center justify-center gap-2 py-2 text-[10px] font-black uppercase italic bg-red-900/10 border border-red-900/20 text-red-500 rounded-sm hover:bg-red-900/20 disabled:opacity-30"><Trash2 size={12} /> Vaciar Banquillo</button>
                         </div>
 
                         <div className="space-y-4 pt-2 border-t border-white/5">
@@ -942,9 +951,14 @@ export default function FootballApp() {
                                 <span className="bg-[#7BC742]/20 px-1.5 rounded-sm">{library.length}</span>
                             </button>
 
-                            <button onClick={handleSaveAllToLibrary} disabled={players.length === 0} className="w-full py-2.5 bg-zinc-900/40 border border-[#7BC742]/10 text-zinc-400 font-black uppercase italic text-[9px] flex items-center justify-center gap-2 rounded-sm hover:border-[#7BC742]/30 hover:text-[#7BC742] transition-all disabled:opacity-30">
-                                <Save size={14} /> Registrar Jugadores Actuales
-                            </button>
+                            <div className="flex gap-2">
+                                <button onClick={handleSaveAllToLibrary} disabled={players.length === 0} className="flex-1 py-2.5 bg-zinc-900/40 border border-[#7BC742]/10 text-zinc-400 font-black uppercase italic text-[9px] flex items-center justify-center gap-1.5 rounded-sm hover:border-[#7BC742]/30 hover:text-[#7BC742] transition-all disabled:opacity-30">
+                                    <Save size={12} /> Registrar Todos
+                                </button>
+                                <button onClick={handleClearBench} disabled={bench.length === 0} className="flex-1 py-2.5 bg-red-900/40 border border-red-500/30 text-red-400 font-black uppercase italic text-[9px] flex items-center justify-center gap-1.5 rounded-sm hover:bg-red-900/60 transition-all disabled:opacity-30">
+                                    <Trash2 size={12} /> Vaciar Banquillo
+                                </button>
+                            </div>
                         </div>
 
                         {saveMessage && (
