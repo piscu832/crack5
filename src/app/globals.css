@@ -32,6 +32,13 @@ body {
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   overscroll-behavior-y: none; /* Previene pull-to-refresh en webviews */
+  touch-action: manipulation;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+button, a, [role="button"] {
+  touch-action: manipulation;
 }
 
 /* Ocultar scrollbars manteniendo scroll */

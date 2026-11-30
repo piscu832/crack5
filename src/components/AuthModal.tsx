@@ -54,7 +54,7 @@ export function AuthModal({ onClose }: AuthModalProps) {
         } catch (err: any) {
             console.error(err);
             if (err.code === "auth/email-already-in-use") setError("El email ya está en uso.");
-            else if (err.code === "auth/wrong-password" || err.code === "auth/user-not-found") setError("Credenciales incorrectas.");
+            else if (err.code === "auth/wrong-password" || err.code === "auth/user-not-found" || err.code === "auth/invalid-credential") setError("Credenciales incorrectas.");
             else if (err.code === "auth/invalid-email") setError("Email inválido.");
             else if (err.code === "auth/too-many-requests") setError("Demasiados intentos. Intentá más tarde.");
             else setError("Ocurrió un error. Intentá de nuevo.");
@@ -87,6 +87,7 @@ export function AuthModal({ onClose }: AuthModalProps) {
                                 <input
                                     type="email"
                                     required
+                                    maxLength={120}
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
                                     className="w-full bg-black/40 border border-[#7BC742]/20 pl-10 pr-4 py-3 text-sm text-white focus:outline-none focus:border-[#7BC742]/60 uppercase font-bold"
@@ -114,6 +115,7 @@ export function AuthModal({ onClose }: AuthModalProps) {
                                     <input
                                         type="password"
                                         required
+                                        maxLength={128}
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
                                         className="w-full bg-black/40 border border-[#7BC742]/20 pl-10 pr-4 py-3 text-sm text-white focus:outline-none focus:border-[#7BC742]/60 uppercase font-bold"

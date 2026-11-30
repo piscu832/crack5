@@ -32,22 +32,45 @@ export interface GameSession {
     timestamp: number;
 }
 
-function loadFromStorage<T>(key: string): T[] {
+const MAX_STORAGE_BYTES = 32768; // Patovica: Tope anti-LocalStorage Bomb
+
+function loadFromStorage<T>(key: string, validator?: (item: unknown) => item is T): T[] {
     if (typeof window === "undefined") return [];
     try {
         const raw = localStorage.getItem(key);
-        if (!raw) return [];
-        return JSON.parse(raw) as T[];
+        if (!raw || raw.length > MAX_STORAGE_BYTES) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return validator ? parsed.filter(validator) : (parsed as T[]);
     } catch {
         return [];
     }
 }
 
+const storageTimers: Record<string, ReturnType<typeof setTimeout>> = {};
+
 function saveToStorage<T>(key: string, data: T[]) {
     if (typeof window === "undefined") return;
-    try {
-        localStorage.setItem(key, JSON.stringify(data));
-    } catch { }
+    if (storageTimers[key]) clearTimeout(storageTimers[key]);
+    // Patovica: Debounce de 120ms para evitar flood de escritura
+    storageTimers[key] = setTimeout(() => {
+        try {
+            const serialized = JSON.stringify(data);
+            if (serialized.length <= MAX_STORAGE_BYTES) {
+                localStorage.setItem(key, serialized);
+            }
+        } catch { }
+    }, 120);
+}
+
+function isValidPlayer(item: unknown): item is Player {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return false;
+    const p = item as Record<string, unknown>;
+    return typeof p.id === "string"
+        && typeof p.name === "string"
+        && (p.team === "red" || p.team === "blue")
+        && typeof p.level === "number"
+        && typeof p.isGoalkeeper === "boolean";
 }
 
 export function usePlayerStorage(userId?: string | null) {
@@ -59,7 +82,7 @@ export function usePlayerStorage(userId?: string | null) {
     // Initial load from LocalStorage
     useEffect(() => {
         if (!userId) {
-            const storedPlayers = loadFromStorage<Player>(STORAGE_KEY);
+            const storedPlayers = loadFromStorage<Player>(STORAGE_KEY, isValidPlayer);
             const storedLibrary = loadFromStorage<LibraryEntry>(LIBRARY_KEY);
             const storedSessions = loadFromStorage<GameSession>(SESSIONS_KEY);
             setPlayersState(storedPlayers);
