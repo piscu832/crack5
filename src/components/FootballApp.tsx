@@ -917,7 +917,7 @@ export default function FootballApp() {
                         <div className="relative space-y-5">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-3">
-                                    <img src="/logo.png" alt="Logo" className="h-10 w-10 object-contain drop-shadow-[0_0_10px_rgba(217,70,239,0.8)]" />
+                                    <img src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/logo.png`} alt="Logo" className="h-10 w-10 object-contain drop-shadow-[0_0_10px_rgba(217,70,239,0.8)]" />
                                     <div>
                                         <h1 className="text-xl font-black italic text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-400 to-cyan-400 leading-none drop-shadow-sm">CRACK 5</h1>
                                         <p className="text-[9px] font-bold text-cyan-300/80 uppercase">EDICIÓN MUNDIAL '26</p>
@@ -1115,7 +1115,7 @@ export default function FootballApp() {
                     <header className="sticky top-0 z-30 border-b border-fuchsia-500/20 bg-[#110524]/95 backdrop-blur-md">
                         <div className="flex items-center justify-between px-4 py-3">
                             <div className="flex items-center gap-2">
-                                <img src="/logo.png" alt="Logo" className="h-8 w-8 object-contain drop-shadow-[0_0_10px_rgba(217,70,239,0.8)]" />
+                                <img src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/logo.png`} alt="Logo" className="h-8 w-8 object-contain drop-shadow-[0_0_10px_rgba(217,70,239,0.8)]" />
                                 <div>
                                     <h1 className="text-lg font-black italic text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-400 to-cyan-400 leading-none">CRACK 5</h1>
                                     <p className="text-[8px] font-bold text-cyan-300/70 uppercase tracking-wider">FÚTBOL 5</p>

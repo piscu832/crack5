@@ -21,12 +21,19 @@ export const viewport: Viewport = {
   themeColor: "#090310",
 };
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+
 export const metadata: Metadata = {
   title: "Crack 5 - Armá tu equipo de fútbol",
   description: "Organizá tu partido de fútbol 5. Cargá jugadores, elegí equipos y armá tu alineación arrastrando jugadores en la cancha.",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Crack 5",
+  },
   icons: {
-    icon: "/logo.png",
-    apple: "/logo.png",
+    icon: `${basePath}/logo.png`,
+    apple: `${basePath}/logo.png`,
   },
 };
 
