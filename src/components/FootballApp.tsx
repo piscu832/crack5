@@ -38,7 +38,6 @@ import {
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { usePlayerStorage, type Player, type Team, type LibraryEntry, type GameSession } from "@/hooks/usePlayerStorage";
-import { AuthModal, useAuth } from "@/components/AuthModal";
 import { motion, AnimatePresence } from "framer-motion";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
 
@@ -487,8 +486,7 @@ function SessionsPanel({ sessions, onLoadSession, onRemoveSession, onClose }: {
 
 // ─── Main App ─────────────────────────────────────────────────────────────────
 export default function FootballApp() {
-    const { user, loading: authLoading, signOut: handleSignOut } = useAuth();
-    const { players, setPlayers, library, setLibrary, sessions, setSessions, hydrated } = usePlayerStorage(user?.uid);
+    const { players, setPlayers, library, setLibrary, sessions, setSessions, hydrated } = usePlayerStorage();
     const [newName, setNewName] = useState("");
     const [selectedTeam, setSelectedTeam] = useState<Team>("red");
     const [selectedLevel, setSelectedLevel] = useState<number>(3);
@@ -497,7 +495,6 @@ export default function FootballApp() {
     const [saveToLib, setSaveToLib] = useState(true);
     const [showLibrary, setShowLibrary] = useState(false);
     const [showSessions, setShowSessions] = useState(false);
-    const [showAuth, setShowAuth] = useState(false);
     const [showBulkAdd, setShowBulkAdd] = useState(false);
     const [bulkText, setBulkText] = useState("");
     const [balanceResult, setBalanceResult] = useState<{ red: number; blue: number } | null>(null);
@@ -923,25 +920,7 @@ export default function FootballApp() {
                                         <p className="text-[9px] font-bold text-cyan-300/80 uppercase">EDICIÓN MUNDIAL '26</p>
                                     </div>
                                 </div>
-
-                                {/* Auth Status */}
-                                {user ? (
-                                    <button onClick={handleSignOut} title="Cerrar sesión" className="text-zinc-500 hover:text-red-500 transition-colors p-1">
-                                        <LogOut size={16} />
-                                    </button>
-                                ) : (
-                                    <button onClick={() => setShowAuth(true)} className="bg-fuchsia-500/10 border border-fuchsia-500/30 px-2.5 py-1 text-[9px] font-black italic uppercase text-fuchsia-400 hover:bg-fuchsia-500/20 transition-all rounded-lg flex items-center gap-1.5 backdrop-blur-sm">
-                                        <LogIn size={11} /> INGRESAR
-                                    </button>
-                                )}
                             </div>
-
-                            {user && (
-                                <div className="flex items-center gap-2 px-3 py-1.5 bg-fuchsia-500/5 border border-fuchsia-500/10 rounded-lg backdrop-blur-sm">
-                                    <div className="h-1.5 w-1.5 rounded-full bg-cyan-400 animate-pulse" />
-                                    <span className="text-[8px] font-black text-cyan-400 uppercase tracking-widest truncate">{user.email}</span>
-                                </div>
-                            )}
 
                             <button onClick={() => setShowLibrary(true)} className="flex w-full items-center justify-between px-3 py-2 text-[11px] font-black italic uppercase text-cyan-200 border border-cyan-500/30 bg-cyan-950/40 hover:bg-cyan-900/60 rounded-lg backdrop-blur-sm transition-all shadow-lg">
                                 <div className="flex items-center gap-2"><BookUser size={14} /> Jugadores Guardados</div>
@@ -1138,23 +1117,6 @@ export default function FootballApp() {
                                     <History size={14} />
                                     {sessions.length > 0 && <span className="bg-white/10 px-1 rounded text-[9px]">{sessions.length}</span>}
                                 </button>
-                                {user ? (
-                                    <button
-                                        onClick={handleSignOut}
-                                        className="flex items-center gap-1 px-2.5 py-2 bg-emerald-500/10 border border-emerald-500/30 rounded-lg text-emerald-400 text-[10px] font-black uppercase active:scale-95 transition-all"
-                                        title={`Conectado: ${user.email}`}
-                                    >
-                                        <LogOut size={14} />
-                                    </button>
-                                ) : (
-                                    <button
-                                        onClick={() => setShowAuth(true)}
-                                        className="flex items-center gap-1 px-2.5 py-2 bg-fuchsia-500/15 border border-fuchsia-500/30 rounded-lg text-fuchsia-300 text-[10px] font-black uppercase active:scale-95 transition-all"
-                                        title="Ingresar"
-                                    >
-                                        <LogIn size={14} />
-                                    </button>
-                                )}
                             </div>
                         </div>
 
@@ -1607,7 +1569,6 @@ export default function FootballApp() {
             <AnimatePresence>
                 {showLibrary && <LibraryPanel library={library} activePlayers={players} onAddToSession={addFromLibrary} onRemoveFromLibrary={(id: string) => setLibrary(prev => prev.filter(e => e.id !== id))} onClose={() => setShowLibrary(false)} />}
                 {showSessions && <SessionsPanel sessions={sessions} onLoadSession={loadSession} onRemoveSession={(id) => setSessions(prev => prev.filter(s => s.id !== id))} onClose={() => setShowSessions(false)} />}
-                {showAuth && <AuthModal onClose={() => setShowAuth(false)} />}
                 {showBulkAdd && <BulkAddPanel text={bulkText} setText={setBulkText} onAdd={handleBulkAdd} onClose={() => setShowBulkAdd(false)} />}
             </AnimatePresence>
         </DndContext>
